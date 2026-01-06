@@ -21,6 +21,8 @@ const fragmentShader = `
 
   uniform float uNoise;      // 0..1
   uniform float uDither;     // 0..1
+  uniform float uTime;
+  uniform float uSpeed;
 
   // hash noise (cheap)
   float hash(vec2 p) {
@@ -40,16 +42,21 @@ const fragmentShader = `
 
   void main() {
     // bilinear mix (mesh-gradient core)
-    vec3 top = mix(uA, uB, vUv.x);
-    vec3 bottom = mix(uC, uD, vUv.x);
-    vec3 col = mix(bottom, top, vUv.y);
+    vec2 uv = vUv;
+    // subtelna deformacja UV (płynący gradient)
+    float t = uTime * uSpeed;
+    uv.x += 0.02 * sin(uv.y * 6.283 + t);
+    uv.y += 0.02 * sin(uv.x * 6.283 - t * 0.8);
+    vec3 top = mix(uA, uB, uv.x);
+    vec3 bottom = mix(uC, uD, uv.x);
+    vec3 col = mix(bottom, top, uv.y);
 
     // subtle film grain
-    float n = hash(vUv * 900.0) - 0.5;
+    float n = hash(uv * 900.0) - 0.5;
     col += n * uNoise;
 
     // dithering to reduce banding
-    float d = dither(vUv) * uDither;
+    float d = dither(uv) * uDither;
     col += d / 255.0;
 
     gl_FragColor = vec4(col, 1.0);
@@ -63,6 +70,7 @@ export function useAuraMaterial(params: {
   D: string;
   noise: number;
   dither: number;
+  speed: number;
 }) {
   return useMemo(() => {
     const mat = new THREE.ShaderMaterial({
@@ -75,6 +83,8 @@ export function useAuraMaterial(params: {
         uD: { value: new THREE.Color(params.D) },
         uNoise: { value: params.noise },
         uDither: { value: params.dither },
+        uTime: { value: 0 },
+        uSpeed: { value: params.speed },
       },
       depthWrite: false,
       depthTest: true,
@@ -82,5 +92,5 @@ export function useAuraMaterial(params: {
 
     return mat;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.A, params.B, params.C, params.D, params.noise, params.dither]);
+  }, [params.A, params.B, params.C, params.D, params.noise, params.dither, params.speed]);
 }

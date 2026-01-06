@@ -19,6 +19,12 @@ export function Stage() {
   const noise = preset.background.overlay.noise;
   const dither = preset.background.overlay.dithering;
 
+  const speed =
+    preset.background.motion === 'ambientFlow'
+      ? 0.8
+      : preset.background.motion === 'microDrift'
+      ? 0.2
+      : 0.0;
 
   return (
     <Canvas dpr={[1, 2]} camera={{ position: [0, 0, 6], fov: 40 }}>
@@ -29,11 +35,12 @@ export function Stage() {
         D={a}
         noise={noise}
         dither={dither}
-        />
+        speed={speed}
+      />
 
       <mesh>
         <boxGeometry />
-        <meshBasicMaterial />
+        <meshBasicMaterial color="white" />
       </mesh>
     </Canvas>
   );
